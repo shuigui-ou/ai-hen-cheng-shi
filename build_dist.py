@@ -25,7 +25,8 @@ EXCLUDE_SUFFIX = {
 }
 EXCLUDE_NAMES = {".DS_Store", ".gitignore", "Thumbs.db"}
 EXCLUDE_DIRS = {"__pycache__", ".git", "node_modules", ".evolution", "icon",
-                ".workbuddy", "codex_skill_staging"}  # staging 是临时集成区，非发布物；含无扩展名文件会被上传接口拒
+                ".workbuddy", "codex_skill_staging",
+                "novel_cases", "novel_update_cases"}  # 测试夹具（60+36 文件）：SkillHub 限 200 文件，且夹具非发布必需；测试脚本会自行重建
 
 # 运行时产物 / 试跑残留：samples/ 下只保留「输入」与「claims」，
 # 排除一切由 emit.py/verify 生成的交付件与隔离报告（名字规则可识别）。
