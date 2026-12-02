@@ -1,0 +1,28 @@
+{
+  "_comment": "将本片段合并进 用户级 ~/.workbuddy/settings.json 或 项目级 .workbuddy/settings.json 的 hooks 字段。替换占位符：<PYTHON>=python 绝对路径（建议托管 Python，如 ~/.workbuddy/binaries/python/versions/3.13.12/python）；<SKILL_DIR>=本技能根目录绝对路径。注意：闸门默认放行，仅当项目存在 .ai-honest/ARMED 时才强制（见 ai_honest_ctl.py）。",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "<PYTHON> <SKILL_DIR>/hooks/stop_gate.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "<PYTHON> <SKILL_DIR>/hooks/pretool_gate.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
