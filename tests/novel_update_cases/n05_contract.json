@@ -1,0 +1,29 @@
+{
+  "chapter": "ch01",
+  "required": [
+    {
+      "id": "u_world",
+      "path": "novel/samples/setting/world.md",
+      "label": "世界观"
+    },
+    {
+      "id": "u_outline",
+      "path": "novel/samples/setting/outline.md",
+      "label": "大纲"
+    },
+    {
+      "id": "u_chars",
+      "path": "novel/samples/setting/characters.md",
+      "label": "人物卡"
+    },
+    {
+      "id": "u_items",
+      "path": "novel/samples/setting/items.md",
+      "label": "物品卡"
+    }
+  ],
+  "window": {
+    "after_ts": 1794630000000,
+    "before_ts": 1794639999999
+  }
+}
