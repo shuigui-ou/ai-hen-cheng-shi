@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {"id": "s1", "kind": "web ", "descriptor": "非法 kind", "expected_value": "19.80"}
+  ],
+  "claims": [
+    {"id": "c1", "value": "19.80", "anchor": "s1"}
+  ],
+  "coverage_claim": "all"
+}
