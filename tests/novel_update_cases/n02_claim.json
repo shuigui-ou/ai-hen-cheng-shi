@@ -1,0 +1,38 @@
+{
+  "chapter": "ch01",
+  "claims": [
+    {
+      "id": "u_world",
+      "tool": "Edit",
+      "match": {
+        "path": "novel/samples/setting/world.md"
+      },
+      "expect": {
+        "exit_code": 0
+      },
+      "note": "补东城地理约束"
+    },
+    {
+      "id": "u_outline",
+      "tool": "Edit",
+      "match": {
+        "path": "novel/samples/setting/outline.md"
+      },
+      "expect": {
+        "exit_code": 0
+      },
+      "note": "ch02 伏笔"
+    },
+    {
+      "id": "u_chars",
+      "tool": "Write",
+      "match": {
+        "path": "novel/samples/setting/characters.md"
+      },
+      "expect": {
+        "exit_code": 0
+      },
+      "note": "新增配角年龄"
+    }
+  ]
+}
