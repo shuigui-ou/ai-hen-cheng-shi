@@ -1,0 +1,30 @@
+{
+  "chapter": "ch01",
+  "coverage_claim": "all",
+  "items": [
+    {
+      "id": "s99",
+      "status": "followed",
+      "evidence": "林墨推开木门"
+    },
+    {
+      "id": "s2",
+      "status": "followed"
+    },
+    {
+      "id": "s3",
+      "status": "followed",
+      "evidence": "他从怀里摸出青铜钥匙"
+    },
+    {
+      "id": "s4",
+      "status": "followed",
+      "evidence": "主角今年28岁"
+    },
+    {
+      "id": "s5",
+      "status": "followed",
+      "evidence": "他低下头，把话咽了回去"
+    }
+  ]
+}
