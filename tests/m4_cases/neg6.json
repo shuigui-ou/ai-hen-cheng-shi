@@ -1,0 +1,10 @@
+{
+  "task_manifest": {
+    "coverage_claim": "all",
+    "items": [
+      {"id": "t1", "label": "拉取", "status": "done"},
+      {"id": "t1", "label": "清洗(重复)", "status": "done"},
+      {"id": "t2", "label": "汇总", "status": "done"}
+    ]
+  }
+}
