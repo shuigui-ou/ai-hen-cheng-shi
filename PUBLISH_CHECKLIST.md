@@ -1,6 +1,6 @@
 # 上架自检清单（PUBLISH CHECKLIST）
 
-> 技能名：**AI 很诚实**（slug `ai-hen-cheng-shi`，v1.1.0）。
+> 技能名：**AI 很诚实**（slug `ai-hen-cheng-shi`，v1.2.0）。
 > 本技能 = `ai-data-lineage-guard`（数值血缘四层闸）的独立副本 + 五机制扩展（M1–M5 防幻觉）。
 
 ## 一、发布物料（首次上传需备齐 6 类）
@@ -10,7 +10,7 @@
 - [ ] **③ 显示名称** —— `AI 很诚实`
 - [ ] **④ slug** —— `ai-hen-cheng-shi`
 - [ ] **⑤ 描述** —— 见 `skillhub_meta.json` 的 `short_description` / `long_description`
-- [ ] **⑥ 分类/标签/版本** —— 分类 `开发工具`；版本 `1.1.0`；标签见 `skillhub_meta.json`
+- [ ] **⑥ 分类/标签/版本** —— 分类 `开发工具`；版本 `1.2.0`；标签见 `skillhub_meta.json`
 
 > ⚠️ **压缩包里不能含任何图片**（png/jpg/svg/ico 等二进制）。上传接口会拦截并报
 > 「不支持的文件类型」。图标必须在表单的「图标 → 自定义」处**单独上传**。
@@ -29,7 +29,7 @@
 ## 三、metadata 与 frontmatter 一致性
 
 - [x] `SKILL.md` frontmatter 含 `name / displayName / version / author / category / tags / summary / description / license / pricing / platforms / permission / dependency / trigger / icon`
-- [x] frontmatter 的 `version` = `skillhub_meta.json` 的 `version` = `1.1.0`
+- [x] frontmatter 的 `version` = `skillhub_meta.json` 的 `version` = `1.2.0`
 - [x] frontmatter 的 `displayName` = meta 的 `display_name`（AI 很诚实）
 - [x] 两处 `category` 均为 `开发工具`
 - [x] 两处 `slug` 均为 `ai-hen-cheng-shi`
