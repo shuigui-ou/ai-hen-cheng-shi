@@ -39,12 +39,12 @@ def gh(args, payload=None):
     cmd = ["gh"] + args
     tmp = None
     if payload is not None:
-        tmp = SRC / "_gh_payload.json"
+        # 点开头：不参与 collect_files 上传；覆盖写而不 unlink，
+        # 避免本环境 safe-delete 对同一 turn 内 50 次删除的批量保护把进程杀掉。
+        tmp = SRC / "._gh_payload.json"
         tmp.write_text(json.dumps(payload), encoding="utf-8")
         cmd += ["--input", str(tmp)]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
-    if tmp and tmp.exists():
-        tmp.unlink()
     if r.returncode != 0:
         return None, (r.stderr or "").strip()[:400]
     try:
