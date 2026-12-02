@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {"id": "u1", "kind": "url", "descriptor": "https://example.com/report", "expected_value": null}
+  ],
+  "claims": [
+    {"id": "c3", "value": "详见报告", "anchor": "u1"}
+  ],
+  "coverage_claim": "all"
+}
