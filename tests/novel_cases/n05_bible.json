@@ -1,0 +1,48 @@
+{
+  "story_id": "demo",
+  "settings": [
+    {
+      "id": "s1",
+      "kind": "canonical_name",
+      "level": "hard",
+      "label": "主角姓名固定为林墨",
+      "value": "林墨",
+      "variants": [
+        "林默",
+        "林黒",
+        "林黑"
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "forbidden",
+      "level": "hard",
+      "label": "反派夜枭不得提前现身",
+      "value": "夜枭"
+    },
+    {
+      "id": "s3",
+      "kind": "required",
+      "level": "hard",
+      "label": "本章必须出现青铜钥匙",
+      "value": "青铜钥匙"
+    },
+    {
+      "id": "s4",
+      "kind": "numeric",
+      "level": "hard",
+      "label": "主角年龄 28 岁",
+      "value": 28,
+      "context": [
+        "主角",
+        "林墨"
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "soft",
+      "level": "soft",
+      "label": "主角性格内敛，不主动表白"
+    }
+  ]
+}
