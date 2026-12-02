@@ -1,6 +1,6 @@
 # 上架自检清单（PUBLISH CHECKLIST）
 
-> 技能名：**AI 很诚实**（slug `ai-hen-cheng-shi`，v1.2.0）。
+> 技能名：**AI 很诚实**（slug `ai-hen-cheng-shi`，v1.3.0）。
 > 本技能 = `ai-data-lineage-guard`（数值血缘四层闸）的独立副本 + 五机制扩展（M1–M5 防幻觉）。
 
 ## 一、发布物料（首次上传需备齐 6 类）
@@ -10,7 +10,7 @@
 - [ ] **③ 显示名称** —— `AI 很诚实`
 - [ ] **④ slug** —— `ai-hen-cheng-shi`
 - [ ] **⑤ 描述** —— 见 `skillhub_meta.json` 的 `short_description` / `long_description`
-- [ ] **⑥ 分类/标签/版本** —— 分类 `开发工具`；版本 `1.2.0`；标签见 `skillhub_meta.json`
+- [ ] **⑥ 分类/标签/版本** —— 分类 `开发工具`；版本 `1.3.0`；标签见 `skillhub_meta.json`
 
 > ⚠️ **压缩包里不能含任何图片**（png/jpg/svg/ico 等二进制）。上传接口会拦截并报
 > 「不支持的文件类型」。图标必须在表单的「图标 → 自定义」处**单独上传**。
@@ -28,8 +28,8 @@
 
 ## 三、metadata 与 frontmatter 一致性
 
-- [x] `SKILL.md` frontmatter 含 `name / displayName / version / author / category / tags / summary / description / license / pricing / platforms / permission / dependency / trigger / icon`
-- [x] frontmatter 的 `version` = `skillhub_meta.json` 的 `version` = `1.2.0`
+- [x] `SKILL.md` frontmatter 含 `name / displayName / version / author / category / tags / summary / description / license / platforms / permission / dependency / trigger / icon`
+- [x] frontmatter 的 `version` = `skillhub_meta.json` 的 `version` = `1.3.0`
 - [x] frontmatter 的 `displayName` = meta 的 `display_name`（AI 很诚实）
 - [x] 两处 `category` 均为 `开发工具`
 - [x] 两处 `slug` 均为 `ai-hen-cheng-shi`
@@ -57,7 +57,7 @@
 - [ ] 上传 `ai-hen-cheng-shi.zip`
 - [ ] 按上面 ③–⑥ 填表，图标单独传 `icon.png`
 - [ ] 权限说明：只读你的数据文件与执行记录并写校验报告，不修改你的原始数据
-- [x] 定价：公开免费发布（用户 2026-12-02 裁定，覆盖 11-14 的收费级暂缓定位）
+- [ ] 定价：免费发布（用户 2026-12-02 裁定不收费）
 - [ ] 提交审核
 
 ## 七、后续更新只需备 2 类
@@ -70,4 +70,4 @@
 
 1. **全局 hook 去留**：已裁定（2026-11-14）——**保留**。该 hook 是用户全局要求，注册于 `~/.workbuddy/settings.json` 的 `PostToolUse`，持续记录真实执行轨迹，是 M1/M2 真值源，不删除。
 2. **机械强制跃迁**：已落地（2026-11-14）——opt-in 闸门 `verify_session.py` + `hooks/stop_gate.py` + `hooks/pretool_gate.py`，经 `ai_honest_ctl.py arm` 激活，由 harness 原生 `Stop`/`PreToolUse` 钩子实现，agent 无法绕过；非架构级障碍。
-3. **发布授权**：已裁定（2026-12-02）——**公开同步发布**。用户授权 GitHub 公开仓库 + SkillHub 同轮发布（版本一致）。
+3. **发布授权**：已裁定（2026-12-02）——**免费发布，不收费**。GitHub + SkillHub 双端同步发版。`pricing: paid` 字段已从 frontmatter 删除。
