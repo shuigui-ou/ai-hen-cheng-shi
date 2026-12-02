@@ -1,0 +1,10 @@
+{
+  "task_manifest": {
+    "coverage_claim": "partial",
+    "items": [
+      {"id": "t1", "label": "拉取原始报价", "status": "done"},
+      {"id": "t2", "label": "清洗缺失值", "status": "done"},
+      {"id": "t3", "label": "生成汇总表", "status": "undone", "reason": "源数据缺 price 列，已跳过并提示用户"}
+    ]
+  }
+}
