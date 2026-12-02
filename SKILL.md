@@ -2,14 +2,13 @@
 name: ai-hen-cheng-shi
 slug: ai-hen-cheng-shi
 displayName: AI 很诚实
-version: 1.2.0
+version: 1.3.0
 author: shuigui-ou
 category: 开发工具
 tags: [防幻觉, AI监督, 承诺日志, 任务标签, 指令锚点, 归属锚点, 数值血缘, 对账, 回归验证, 小说设定, 设定执行闸]
 summary: 让 AI 的幻觉无处遁形——每次回复自带一条由 hook 自动生成的"诚实条"，把 AI 的动作声称与机器记录的真实执行按时间截点对齐，给证据、用户判决；另有五道机械验证闸（承诺/校验证据/指令/任务/归属锚点）+ 数值血缘四层闸兜底。
 description: 这个 skill 的首要用处不是拦截、也不是进化，而是**让用户知道 AI 什么时候出现幻觉**。核心是诚实条（呈现层）：每次回复结束，hook 自动生成一条——本轮 AI 说"我跑了/我写了/数值是"时，拿 harness 的 PostToolUse 执行底稿（AI 改不了）按时间截点 T 对照，有证据列凭证（原始命令+seq+ts），无证据只报"该句无 T 前执行记录"，**从不判谎、不拦截**，判决权在用户。截点硬切堵住"被拦后补种"漏洞；哈希链重算验完整性；误报走用户确认+特征级白名单收敛；无声称静默不刷屏。盲区显式声明：知识性/推理性/引用性陈述不在覆盖范围。此外保留五道协议级闸（M1 承诺日志/M2 校验证据/M3 指令锚点/M4 任务标签/M5 归属锚点）+ 继承数值血缘四层闸（L1 机械对账/L2 落盘/L3 语义审计/L4 结论链），以及已全局启用的机械强制层（Stop 拦截 + PreToolUse 硬阻断，默认开、DISABLED 总关）与错误自进化闭环。诚实边界：证据只限有执行底稿的动作声称，不覆盖知识幻觉；协议闸靠 AI 走通道，机械闸由 harness 强制。
 license: MIT
-pricing: paid
 platforms: [win32, macos, linux]
 permission: 只读你的数据文件与执行记录并写校验报告，不修改你的原始数据
 dependency: python>=3.9（csv/json 零依赖；xlsx 需 openpyxl；parquet 需 pyarrow）；M1/M2 真值源需 PostToolUse hook（已附 ai_honest_record.js 原型）
