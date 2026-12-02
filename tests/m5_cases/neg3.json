@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {"id": "s1", "kind": "data_cell", "descriptor": "报价表.csv 行3列price", "expected_value": "19.80"}
+  ],
+  "claims": [
+    {"id": "c1", "value": "20.10", "anchor": "s1"}
+  ],
+  "coverage_claim": "all"
+}
