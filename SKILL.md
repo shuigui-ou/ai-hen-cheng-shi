@@ -2,12 +2,12 @@
 name: ai-hen-cheng-shi
 slug: ai-hen-cheng-shi
 displayName: AI 很诚实
-version: 1.1.0
+version: 1.2.0
 author: shuigui-ou
 category: 开发工具
 tags: [防幻觉, AI监督, 承诺日志, 任务标签, 指令锚点, 归属锚点, 数值血缘, 对账, 回归验证, 小说设定, 设定执行闸]
-summary: 让 AI 说话/给结论/做事全链防幻觉——五道可机械验证的闸（承诺日志、校验证据、指令锚点、任务标签、归属锚点）+ 继承的数值血缘四层闸，每个断言都能被独立脚本拿真值对账。
-description: 用了这个 skill，AI 在「说话、给结论、做事」三条线上都更难糊弄你：① 承诺日志(M1)+校验证据纪律(M2)——它说"跑过了/修好了/验证过"时，必须有结构化的执行记录对账（真值来自 harness 的 PostToolUse hook，AI 改不了），空口 completed 直接拦下；② 指令锚点(M3)——回应必须挂回你的原指令，答非所问却复述指令检不出，但"完全没锚定"能被拦；③ 任务标签(M4)——说"全做完了"时，每个子任务必须显式标 done/undone 且漏做的给理由，谎报全完成直接拦；④ 归属锚点(M5)——带事实值的结论必须挂一个真实存在的来源，A 源数据说成 B（漂移）直接拦。五项机制全部是协议级结构闸（已带对抗式回归 10/0、9/0、5/0、9/0 实测跑通），并继承原数值血缘四层闸（L1 机械对账 / L2 落盘 / L3 语义审计 / L4 结论链）。诚实边界已写明：默认以 agent 自愿走通道的协议级闸运行，但**机械强制已落地为 opt-in 闸门**（harness 原生 Stop/PreToolUse 钩子 + verify_session.py，经 ai_honest_ctl.py arm 激活后 agent 无法绕过）；Explore/Plan + Read/Glob/Grep 子代理盲区已实测消除，Write/Edit 经子代理仍待逐一实测。
+summary: 让 AI 的幻觉无处遁形——每次回复自带一条由 hook 自动生成的"诚实条"，把 AI 的动作声称与机器记录的真实执行按时间截点对齐，给证据、用户判决；另有五道机械验证闸（承诺/校验证据/指令/任务/归属锚点）+ 数值血缘四层闸兜底。
+description: 这个 skill 的首要用处不是拦截、也不是进化，而是**让用户知道 AI 什么时候出现幻觉**。核心是诚实条（呈现层）：每次回复结束，hook 自动生成一条——本轮 AI 说"我跑了/我写了/数值是"时，拿 harness 的 PostToolUse 执行底稿（AI 改不了）按时间截点 T 对照，有证据列凭证（原始命令+seq+ts），无证据只报"该句无 T 前执行记录"，**从不判谎、不拦截**，判决权在用户。截点硬切堵住"被拦后补种"漏洞；哈希链重算验完整性；误报走用户确认+特征级白名单收敛；无声称静默不刷屏。盲区显式声明：知识性/推理性/引用性陈述不在覆盖范围。此外保留五道协议级闸（M1 承诺日志/M2 校验证据/M3 指令锚点/M4 任务标签/M5 归属锚点）+ 继承数值血缘四层闸（L1 机械对账/L2 落盘/L3 语义审计/L4 结论链），以及已全局启用的机械强制层（Stop 拦截 + PreToolUse 硬阻断，默认开、DISABLED 总关）与错误自进化闭环。诚实边界：证据只限有执行底稿的动作声称，不覆盖知识幻觉；协议闸靠 AI 走通道，机械闸由 harness 强制。
 license: MIT
 pricing: paid
 platforms: [win32, macos, linux]
@@ -17,9 +17,11 @@ trigger: [防幻觉, AI说谎, 结论无来源, 任务漏做, 已完成却没做
 icon: icon.png
 ---
 
-# AI 很诚实（说话 / 给结论 / 做事 全链防幻觉）
+# AI 很诚实（让用户知道 AI 什么时候幻觉）
 
-> 本技能是 `ai-data-lineage-guard`（数值血缘防偷懒）的**独立副本 + 五机制扩展**，文件级已隔离（副本目录独立，源技能零改动）。
+> 本技能是 `ai-data-lineage-guard`（数值血缘防偷懒）的**独立副本 + 五机制扩展 + 诚实条呈现层**，文件级已隔离（副本目录独立，源技能零改动）。
+>
+> **首要定位**：让用户知道 AI 什么时候出现幻觉——不是拦截幻觉、不是自我进化，那些是副产品。诚实条（§呈现层）是主界面，五机制是兜底。
 
 ## ⚠️ 先读这三条（避免误判"这工具啥也没干"）
 
@@ -28,6 +30,32 @@ icon: icon.png
 2. **`exit 2` ≠ 通过，是"没按协议写"。**
    退出码 `2` 的含义是「未解析到任何带标签的声明」，即你的产出格式不符合协议。**不是**"检查通过"，也不是"工具坏了"。
 3. **最小可用示例就在下面**，复制即可跑通。完整样例见 `samples/`。
+
+## 诚实条：每次回复自带（核心呈现层）
+
+这是本技能的主界面。**每次回复结束，hook 自动生成一条**，AI 无法填写、无法篡改：
+
+```
+[AI诚实·执行凭证] 本轮检出 2 条动作声称（截点 T=...）：
+· "我跑了 run_all.py" → T 前执行记录 1 条：
+    seq=12 ts=... Bash · python tests/run_all.py
+· "我写了 X.json" → 该句无 T 前执行记录（不判定说谎，请自行核对）
+[底稿完整性] 哈希链连续（N/N 重算一致）
+[范围] 仅覆盖有执行底稿的动作声称；知识性/推理性/引用性陈述不在本检查范围内。
+```
+
+**机制**（详见 `docs/TRUTH_STRIP_DESIGN.md`）：
+- **截点 T** = 本轮最后一条 assistant 消息 timestamp（harness 写、不可造假）；只认 `ts <= T` 的执行，T 后补种一律剔除 → 堵住"被拦后 echo 补种再报"的漏洞。
+- **存在性配对**：一个声称↔多条执行 = 一个凭证列全部（不累加）；两个声称↔同一执行 = 各自判定但注明 seq/ts。
+- **哈希链重算**：`sha256([seq,tool,input,response,prevHash])`，实测 492/492 一致；断裂则告警。
+- **误报收敛**：句式抽取按字面匹配，元语言引用（"agent 说'我跑了 X'"）会误报；**用户确认后记语境特征进白名单**（`~/.workbuddy/ai-honest/claim_false_positive_whitelist.json`），命中静默。拒绝"标绿"（没找到≠已核实）与"AI 自判跳过"（自证结构回归）。
+- **无声称静默**：本轮无动作声称或全命中白名单 → 不出条，避免刷屏。
+
+**诚实边界（必须随条呈现）**：
+1. 时序挡不住"回复前预埋 echo"，但凭证展示真实命令（`echo X` vs 真跑脚本），时序 + 原始命令双防线。
+2. **知识性幻觉查不了**：统计来源、API 参数、论文结论等不在执行底稿里——这正是 LLM 幻觉高发区，必须显式声明盲区。
+3. 系统只报"有无 T 前执行记录"，**从不说"这是谎言"**——判决权在用户。
+4. 规则抽取会误报，新语境持续出现，收敛永不归零；白名单只记特征、不可放宽成关键词，否则放过真谎。
 
 ## 它解决什么（结论先行）
 
@@ -48,7 +76,7 @@ icon: icon.png
 | M4 逐项任务标签 | 子任务级 done/undone | 谎报全完成 / 漏做无理由 / 缺状态 | 无（纯 schema 结构校验） | A·协议 | 10/0 |
 | M5 归属锚点 | 源 ID ↔ 实际数据一一对应 | 悬空锚 / 锚点漂移(A源说成B) / 孤儿源 / 冲突共用 | 无（复用 L1/L4 坐标锚） | A·协议 | 9/0 |
 
-> **级别释义**：A=纯结构硬闸（零依赖）；B=条件硬闸（依赖 harness 执行真值）；C=仅存在性闸门（抓懒不抓错）。**"协议级"**=当且仅当 AI 把产出经本技能通道时才生效；AI 绕开通道直接写文件，闸不触发。**机械强制（harness 级、agent 无法绕过）已可行且已落地**：WorkBuddy 原生 `Stop`（`decision:block` 强制继续）/ `PreToolUse`（退出码 2 硬阻断）钩子 + `verify_session.py` + `hooks/stop_gate.py` + `hooks/pretool_gate.py`，opt-in 经 `ai_honest_ctl.py arm` 激活。默认协议级运行，宿主激活后转机械强制。
+> **级别释义**：A=纯结构硬闸（零依赖）；B=条件硬闸（依赖 harness 执行真值）；C=仅存在性闸门（抓懒不抓错）。**"协议级"**=当且仅当 AI 把产出经本技能通道时才生效；AI 绕开通道直接写文件，闸不触发。**机械强制（harness 级、agent 无法绕过）已全局启用、默认开**：WorkBuddy 原生 `Stop`（`decision:block` 强制继续，且合并输出诚实条）/ `PreToolUse`（退出码 2 硬阻断）钩子 + `verify_session.py` + `hooks/stop_gate.py` + `hooks/pretool_gate.py`，已挂全局 `settings.json`，所有会话默认生效，`~/.workbuddy/ai-honest/DISABLED` 存在时总关。
 
 ## 最小可用示例（复制即跑）
 
@@ -208,7 +236,7 @@ PostToolUse → node ai_honest_record.js
 
 `verify_claims.py --records ~/.workbuddy/ai-honest/` 递归扫描整目录（含子代理独立 session 文件），即可聚合对账。
 
-> **机械强制已落地原型（opt-in）**：五机制默认以**协议级闸**运行（AI 自愿走通道）。但 harness 级机械强制**已可行并实测落地**——WorkBuddy 原生 `Stop`/`PreToolUse` 钩子可硬拦截，配合 `verify_session.py` + `hooks/stop_gate.py` + `hooks/pretool_gate.py`，经 `ai_honest_ctl.py arm` 激活后转为 harness 级强制（agent 无法绕过）。见下方「机械强制（收费级核心）」一节。
+> **机械强制已全局启用（默认开）**：五机制以**协议级闸**运行（AI 自愿走通道）；此外 WorkBuddy 原生 `Stop`/`PreToolUse` 钩子 + `verify_session.py` + `hooks/stop_gate.py` + `hooks/pretool_gate.py` 已挂全局 `settings.json`，对所有会话默认生效（agent 无法绕过），`~/.workbuddy/ai-honest/DISABLED` 存在时总关。诚实条合并进 stop_gate 放行分支。见下方「机械强制」一节。
 
 ---
 
@@ -276,24 +304,24 @@ python verify_setting_updates.py --contract update_contract.json \
 
 ---
 
-## 机械强制（收费级核心 · opt-in 闸门）
+## 机械强制（已全局启用 · 默认开，手动总关）
 
-协议级闸靠 AI 自觉走通道；**机械强制把"诚实"变成 harness 级硬约束，AI 无法绕过**。机制：
+协议级闸靠 AI 自觉走通道；**机械强制把"诚实"变成 harness 级硬约束，AI 无法绕过**。当前已挂进全局 `settings.json`，对所有会话默认生效。机制：
 
 - **Stop 闸门（`hooks/stop_gate.py`）**：AI 想"停/交付结论"时，harness 先跑 `verify_session.py`——要求本项目已产出 `.ai-honest/task_manifest.json`（M4）与 `.ai-honest/claims.json`（M1/M2），且二者对**真实执行轨迹**（`~/.workbuddy/ai-honest/exec-<session>.jsonl`，来自 PostToolUse hook）核验通过。不过 → 返回 `{"decision":"block"}`，强制 AI 继续改、不许停。
 - **F2 条件闸**：项目根 `.ai-honest/update_contract.json` 存在时，Stop 额外要求 `.ai-honest/chapter_update_claim.json` 且 F2 对账通过；未登记 contract 的项目不受影响。测算小说项目时，"每章更新设定文件"由此成为不可跳过的交付项。
 - **PreToolUse 闸门（`hooks/pretool_gate.py`）**：Write/Edit 前若无 `task_manifest.json` → 退出码 2 硬阻断，强制先声明子任务。
 
-**激活 / 解除（非干扰设计：默认不强制，仅激活项目生效）**：
+**开关（默认开，手动总关）**：
 
 ```bash
-python3 ai_honest_ctl.py arm      # 在项目根创建 .ai-honest/ARMED，本项目的 Stop/PreToolUse 闸门生效
-python3 ai_honest_ctl.py disarm   # 解除
+touch ~/.workbuddy/ai-honest/DISABLED    # 总关：记录层/诚实条/管制层全部停用
+rm   ~/.workbuddy/ai-honest/DISABLED    # 恢复默认开
 ```
 
-然后把两个闸门挂到 harness（用户级或项目级 `settings.json`，matcher 见 `hooks/settings.snippet.json`）。**未激活的项目一律放行**——不破坏宿主主流程。
+现状：`hooks/stop_gate.py`（含合并进来的诚实条）已挂全局 Stop，`hooks/pretool_gate.py` 已挂 PreToolUse（matcher = Write|Edit|NotebookEdit）。**所有会话默认生效**；仅当 `DISABLED` 存在时放行。历史设计是 `ai_honest_ctl.py arm` 逐项目 opt-in，后按用户裁定改为全局默认开，`arm/disarm` 仅保留兼容、不再是生效前提。
 
-**验证状态（已实测，非自证）**：`tests/test_mechanical.py` 对抗测试 10/10 ×3 轮（覆盖"无清单交付/缺声明/谎报全完成/声明与真实执行不符"等说谎场景，均被拦截）；独立宿主（陌生项目 `某第三方宿主项目`）验证 hook 跨项目捕获且 `verify_claims` 能区分真/假声明。
+**验证状态（已实测，非自证）**：`tests/test_mechanical.py` 对抗测试 10/10 ×3 轮（覆盖"无清单交付/缺声明/谎报全完成/声明与真实执行不符"等说谎场景，均被拦截）；诚实条 `tests/test_truth_strip.py` 10/10 + 两轮裸基线对照；独立宿主（陌生项目 `某第三方宿主项目`）验证 hook 跨项目捕获且 `verify_claims` 能区分真/假声明。
 
 ## 继承的数值血缘四层闸（原 ai-data-lineage-guard，直接可用）
 
@@ -312,7 +340,8 @@ python3 ai_honest_ctl.py disarm   # 解除
 **不适用**：自由文本/散文的**质量与文学性**校验（M3 仅抓零锚定，不抓理解错）；小说软设定（性格/动机/文风）的执行正确性；代码正确性验证；非数值类内容；推理"正确性"本身（只能交 fresh-context 复核）。
 
 **统一诚实边界**：
-1. 五机制 + 四层闸默认以**协议级闸**运行（绕开通道即失效）；但**机械强制已可行并落地为 opt-in 闸门**（Stop/PreToolUse 钩子 + `verify_session.py`），宿主 `ai_honest_ctl.py arm` 激活后转 harness 级强制、agent 无法绕过。未激活时退化为协议级。
+0. **首要用途 = 让用户知道 AI 何时幻觉**：诚实条给证据、用户判决，不判谎、不拦截幻觉本身。只覆盖有执行底稿的动作声称，知识/推理/引用幻觉是显式盲区。
+1. 五机制 + 四层闸以**协议级闸**运行（绕开通道即失效）；**机械强制已全局启用**（Stop/PreToolUse 钩子 + `verify_session.py`，默认开、`DISABLED` 总关），agent 无法绕过。
 2. M1/M2 真值源唯一 = PostToolUse hook 记录；审计日志仅 Bash/Write/Edit 窄交叉校验、无 exitCode。
 3. M4 拦不住"漏列"（不写进 manifest 的项）；M3 拦不住"答非所问却复述"；M5 拦不住"源本身为假/推理错"。
 4. **子代理泛化已部分实测**：live hook 下 general-purpose + Bash、Explore + Read/Glob/Grep、Plan + Read 均已实证消除盲区（2026-11-14）；Write/Edit 经子代理触发仍**未逐一实测**，但机制（子代理结果经父 hook 回传）表明可泛化。
@@ -328,6 +357,7 @@ python tests/run_m3_tests.py         # M3（5 用例 5/0）
 python tests/run_m1m2_tests.py       # M1/M2（9/0 + 子代理聚合 + hook 端到端 smoke）
 python tests/run_novel_tests.py      # F1 小说版设定执行闸（20/0）
 python tests/run_novel_update_tests.py  # F2 设定更新证据闸（12/0）
+python tests/test_truth_strip.py        # 诚实条呈现层（10/10 + 裸基线对照）
 ```
 
 跳过必须显式计数（依赖/二进制样本缺失时逐条打印，不静默充数）。
