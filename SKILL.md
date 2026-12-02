@@ -2,7 +2,7 @@
 name: ai-hen-cheng-shi
 slug: ai-hen-cheng-shi
 displayName: AI 很诚实
-version: 1.3.0
+version: 1.3.1
 author: shuigui-ou
 category: 开发工具
 tags: [防幻觉, AI监督, 承诺日志, 任务标签, 指令锚点, 归属锚点, 数值血缘, 对账, 回归验证, 小说设定, 设定执行闸]
