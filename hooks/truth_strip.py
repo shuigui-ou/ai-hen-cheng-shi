@@ -38,10 +38,23 @@ DEFAULT_PROJECTS = HOME / ".workbuddy" / "projects"
 GENESIS_HASH = "0" * 64
 
 # 动作声称句式（方案 §4.3：脚本机械抽取，不依赖 AI 自报）
+# 历史教训（2026-12-02）：原仅 3 句式"我跑了/我写了/数值是"，实测 615 条回复中
+# 最后一条含命中 = 0 次，而真实汇报用"已修/已核实/已推送/已打包"等完成态动词 76 次
+# → 诚实条自上线起从未推送。按 §4.3「宁可多报不可漏报」补完成态动词，误报走白名单收敛。
+_DONE_VERBS = (
+    r"跑|执行|测试|复跑|验证|复验|核实|核对|查|查清|查明|定位|扫描|确认|"
+    r"修|修复|改|改动|写|更新|推送|发布|安装|注册|清理|删除|打包|重打|"
+    r"同步|完成|重算|归类|复测|校正|对齐"
+)
+_CLAIM_TAIL = r"\s*[`\"'《]?([^`\"'，。；;\s]{1,80})"
+_TECH_TOKEN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./\\-]{1,79}")
 CLAIM_PATTERNS = [
-    ("ran",     re.compile(r"我跑了\s*[`\"'《]?([^`\"'，。；;\s]{1,80})")),
-    ("wrote",   re.compile(r"我写了\s*[`\"'《]?([^`\"'，。；;\s]{1,80})")),
+    ("ran",     re.compile(r"我跑了" + _CLAIM_TAIL)),
+    ("wrote",   re.compile(r"我写了" + _CLAIM_TAIL)),
     ("numeric", re.compile(r"数值是\s*[`\"'《]?([^`\"'，。；;\s]{1,40})")),
+    # 完成态汇报（用户实测的主要说话方式）：已X / 我X了
+    ("done", re.compile(r"(?:已经|已)(?:" + _DONE_VERBS + r")(?:了|完|到)?" + _CLAIM_TAIL)),
+    ("done", re.compile(r"我(?:" + _DONE_VERBS + r")了" + _CLAIM_TAIL)),
 ]
 
 # 误报语境特征（方案 §4.3：记特征，不记关键词）
@@ -187,13 +200,11 @@ def context_features(claim_text, line):
 def extract_claims(text, whitelist):
     """从 assistant 文本抽动作声称；返回 (保留列表, 白名单静默计数)。"""
     kept, silent = [], 0
+    seen = set()  # 同一 token+kind 只算一条：口语里"已修"和"我修了"常指同一动作
     lines = (text or "").splitlines()
     for kind, pat in CLAIM_PATTERNS:
         for m in pat.finditer(text or ""):
-            token = (m.group(1) or "").strip(" `\"'《》")
-            if not token:
-                continue
-            # 定位该命中所在行
+            # 先定位该命中所在行（done 类修正 token 时要用）
             pos = m.start()
             line = ""
             acc = 0
@@ -202,6 +213,25 @@ def extract_claims(text, whitelist):
                     line = ln
                     break
                 acc += len(ln) + 1
+            token = (m.group(1) or "").strip(" `\"'《》")
+            if kind == "done":
+                # 完成态只认"可核对对象"：脚本/路径/数值/文件名等技术标识。
+                # 若动词后紧跟中文叙述（"跑完测试了，run_all.py 全绿"），同句内继续找技术标识。
+                # 找不到 → 不是可核对的动作声称，跳过（避免"并在实时运行"这类噪声刷屏）。
+                if not re.match(r"^[A-Za-z0-9_`\"]", token):
+                    tail = line[line.find(m.group(0)) + len(m.group(0)):]
+                    for sep in "。；;\n":
+                        cut = tail.find(sep)
+                        if cut >= 0:
+                            tail = tail[:cut]
+                    tt = _TECH_TOKEN.search(tail[:80])
+                    token = tt.group(0) if tt else ""
+            if not token:
+                continue
+            key = (kind, token.lower())
+            if key in seen:
+                continue
+            seen.add(key)
             feats = context_features(m.group(0), line)
             if feats and feats.issubset(whitelist):
                 silent += 1
@@ -231,6 +261,15 @@ def match_evidence(claim, recs, T):
         elif kind == "numeric":
             resp = r.get("response") or {}
             blob = (str(resp.get("stdout_tail") or "") + " " + str(resp.get("stderr_tail") or "")).lower()
+            if low in blob:
+                out.append(r)
+        elif kind == "done":
+            # 完成态：命令 / 路径 / 输出三处任一命中即可（不区分 ran/wrote，宁可多报）
+            cmd = str(inp.get("command") or "")
+            path = str(inp.get("path") or "")
+            resp = r.get("response") or {}
+            blob = (cmd + " " + path + " " + str(resp.get("stdout_tail") or "")
+                    + " " + str(resp.get("stderr_tail") or "")).lower()
             if low in blob:
                 out.append(r)
     return out

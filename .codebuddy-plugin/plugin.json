@@ -1,6 +1,6 @@
 {
   "name": "ai-hen-cheng-shi",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "AI很诚实：每次回复自带诚实条，把 AI 的动作声称与机器真实执行按时间截点对齐，给证据、用户判决，不判谎也不拦截。",
   "hooks": "./hooks/hooks.json",
   "defaultEnabled": true
