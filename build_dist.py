@@ -23,10 +23,11 @@ EXCLUDE_SUFFIX = {
     ".xlsx", ".xlsm", ".xls", ".parquet", ".db", ".sqlite", ".pdf",
     ".zip", ".pyc", ".pyo", ".pkl", ".npy", ".log",
 }
-EXCLUDE_NAMES = {".DS_Store", ".gitignore", "Thumbs.db"}
+EXCLUDE_NAMES = {".DS_Store", ".gitignore", "Thumbs.db",
+                 "_gh_payload.json", "._gh_payload.json", "._gh_one.json"}  # GitHub 发布脚本的临时 payload，非发布物
 EXCLUDE_DIRS = {"__pycache__", ".git", "node_modules", ".evolution", "icon",
-                ".workbuddy", "codex_skill_staging",
-                "novel_cases", "novel_update_cases"}  # 测试夹具（60+36 文件）：SkillHub 限 200 文件，且夹具非发布必需；测试脚本会自行重建
+                ".workbuddy", "codex_skill_staging", "_github_staging",
+                "_tmp", "novel_cases", "novel_update_cases"}  # 旧副本/临时产物/测试夹具不发布：_github_staging 是上一版完整副本（含旧 SKILL.md/meta，会误导用户），_tmp 含无扩展名残留（上传被拒）
 
 # 运行时产物 / 试跑残留：samples/ 下只保留「输入」与「claims」，
 # 排除一切由 emit.py/verify 生成的交付件与隔离报告（名字规则可识别）。
@@ -44,6 +45,8 @@ def _is_runtime_artifact(rel: Path) -> bool:
 
 
 def should_skip(path: Path) -> bool:
+    if ".bak-" in path.name:
+        return True  # 调试备份（含历史版本钩子），不发布
     if path.name in EXCLUDE_NAMES:
         return True
     if path.suffix.lower() in EXCLUDE_SUFFIX:
