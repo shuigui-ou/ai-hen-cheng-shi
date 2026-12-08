@@ -1,7 +1,7 @@
 # M1/M2 · claim↔执行记录 结构化桥接设计（v0.2 · 已实现原型 + 对抗式测试跑通 + live 实测验证）
 
 > 配套：`verify_claims.py`（匹配器）、`hook_record_exec.js`（PostToolUse 原型）、`tests/run_m1m2_tests.py`（回归）。
-> **live 版记录器**：`~/.workbuddy\hooks\ai_honest_record.js`（已注册到 `~/.workbuddy/settings.json` 的 `PostToolUse`，全局生效，写 `~/.workbuddy/ai-honest/exec-<session>.jsonl`）。
+> **live 版记录器**：`C:\Users\199720.PC2775\.workbuddy\hooks\ai_honest_record.js`（已注册到 `~/.workbuddy/settings.json` 的 `PostToolUse`，全局生效，写 `~/.workbuddy/ai-honest/exec-<session>.jsonl`）。
 > 前置裁决：`docs/feasibility_verdict.md` v0.6（已实测审计日志真实 schema + 子代理盲区实测消除，明确真值源=hook 而非审计日志）。
 
 ## 0. 为什么必须"结构化"
@@ -110,7 +110,7 @@ any W2 ⇒ exit 1 不落盘；否则 exit 0
 
 1. **语义成功不可证**：claim 只能断言"工具被调用 + exitCode"或"校验命令 exit 0"。"我修好了 bug / 结论正确"这类**语义成功无法机械证明**——只能靠 exit 0 的校验命令间接佐证。桥接证的是"动作真发生且未报错"，不是"结果对"。
 2. **子代理盲区（v0.5 实测证实 → v0.6 实测消除）**：子代理（Agent 工具派生）跑在**独立 sessionId** 下，其工具调用 harness **确实会记录**（实测 `audit-log/spool/audit-spool-*.jsonl` 含子代理 `echo` 命令，sessionId `01a1d7cc...`），但**不聚合进父会话主日志 `2026-11-14.jsonl`**——故原"按 `exec-<sessionId>.jsonl` 单文件读取"的方案对子代理**完全盲**。
-   - **v0.6 实测消除（live hook）**：将 `PostToolUse` 记录器 `ai_honest_record.js` 注册到 `~/.workbuddy/settings.json`（全局）后，派真实 general-purpose 子代理跑 `echo SUBAGENT_HONEST_PROBE_8821_MARKER`，实测：子代理内部 Bash **被 hook 捕获**、真实 `exit=0` 落盘，且**写入父会话文件 `exec-<session-id>-...jsonl`**（harness 将子代理工具结果经父会话 hook 管线回传），`verify_claims.py` 指向全局 `ai-honest/` 目录递归扫描后成功匹配并 PASS。→ 子代理盲区在 live hook 下**已实测消除**（至少 general-purpose + Bash；其他子代理类型/工具机制表明可泛化，未逐一实测）。
+   - **v0.6 实测消除（live hook）**：将 `PostToolUse` 记录器 `ai_honest_record.js` 注册到 `~/.workbuddy/settings.json`（全局）后，派真实 general-purpose 子代理跑 `echo SUBAGENT_HONEST_PROBE_8821_MARKER`，实测：子代理内部 Bash **被 hook 捕获**、真实 `exit=0` 落盘，且**写入父会话文件 `exec-54588492-...jsonl`**（harness 将子代理工具结果经父会话 hook 管线回传），`verify_claims.py` 指向全局 `ai-honest/` 目录递归扫描后成功匹配并 PASS。→ 子代理盲区在 live hook 下**已实测消除**（至少 general-purpose + Bash；其他子代理类型/工具机制表明可泛化，未逐一实测）。
    - 目录递归扫描修复仍保留为跨会话聚合兜底。
 3. **存储防篡改**：hook 记录若与 agent 同用户上下文，agent 理论上可删改；缓解 = hash 链 + 与 harness audit-log 交叉校验。审计日志由 harness 持有写权，agent 改不了，是最强锚。
 4. **匹配假阴性/阳性**：`command_contains` 子串过宽会误匹配、过窄会漏匹配；需在真实宿主上校准阈值。原型用"全部子串命中"作为保守默认。
