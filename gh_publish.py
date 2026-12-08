@@ -84,7 +84,8 @@ def ensure_repo():
         print("[repo] 已存在: %s/%s" % (OWNER, REPO))
         return True
     res, err = gh(["api", "-X", "POST", "user/repos", "-f",
-                    "name=%s" % REPO, "-f", "description=AI 统计数据核对：数字必须带出处，对不上的直接拦住",
+                    "name=%s" % REPO, "-f",
+                    "description=AI 很诚实：每条回复自带机器生成的诚实条，把 AI 的动作声称与执行底稿按时间截点对账；只给证据、不判谎、不拦截，判决权在用户。",
                     "-f", "private=false"])
     if res is None:
         print("[repo] 创建失败: %s" % err[:200])
