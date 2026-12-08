@@ -68,9 +68,26 @@ python verify_intent.py  --instruction instr.txt --response resp.txt
 - M4 拦不住"漏列"；M3 拦不住"答非所问却复述"；M5 拦不住"源本身为假/推理错"。
 - 只在**有限真实任务 + 对抗式样本**上验证过，**发布不等于验证充分**。
 
+## 诚实条显示机制：3A 已强化，3B 暂不可行（2026-12-08 研究更新）
+
+诚实条有两条显示路线，差异在"最后一公里由谁写"：
+
+| 路线 | 写入方 | 通道 | 可规避性 |
+|---|---|---|---|
+| **3A（当前采用）** | AI 按钩子指令写在回复末尾 | 钩子算好对账结论 → `additionalContext` → 模型上下文 → AI 原样写出 | **可规避**：AI 理论上可不贴、改写、省略 |
+| **3B（暂不可行）** | 宿主系统直接推给 UI | 顶层 `systemMessage` → 宿主解析 → 渲染层 | 不可规避：文本不经过 AI |
+
+**3A 已做到"每条回复都带"**：有动作声称则逐条对账列证据；无声称也出占位条写明"本轮未检出动作声称"。对账证据限定在本轮时间窗 `[U, T]` 内，杜绝旧操作冒充当前凭证。执行底稿的 seq 并发分叉已用原子文件锁修复并重建哈希链。
+
+**3B 暂时做不到的实测结论**：宿主 bundle 补丁已打、进程加载的是补丁版、钩子 `systemMessage` 也成功解析并推入 `combineSubject`——但渲染端 `createHookMessage` 产出 `role:"assistant"` 的 item 被缓存进 `eh.writes` 而非立即显示，卡在第七层。改 `role` 为 user 需 CLI 默认关闭的 `replayUserMessages`；借 `hookStatus=blocked` 转 system 会阻断会话。在不深度改宿主内部状态（管理员权限 + 重启 + 宿主升级即失效）的前提下，3B 暂不可行。
+
+**3A 的固有边界（必须知道）**：钩子生成的诚实条文本**没有原文哈希**（实测注入文本中 64 位哈希数量为 0），只有执行底稿每条记录带哈希链。因此 AI 若改写贴出的文字，不会触动任何哈希校验，系统无法比对"贴出的字"与"注入的原文"——3A 的最后一公里没有完整性校验，只有 AI 遵守指令的意愿。要"不可跳过"的硬凭证只能等 3B。
+
+完整逐层证据、根因、修复与验证记录见 [`docs/research_honest_strip_2026-12-08.md`](docs/research_honest_strip_2026-12-08.md)。
+
 ## 安装
 
-- **SkillHub**：`skillhub install ai-hen-cheng-shi --namespace <your-namespace>`
+- **SkillHub**：`skillhub install ai-hen-cheng-shi --namespace user_12807b25`
 - **本仓库**：直接下载 `ai-hen-cheng-shi.zip` 解压即用，或 clone 后运行 `python verify_*.py ...`
 - **依赖**：Python ≥ 3.9（csv/json 零依赖；xlsx 需 `openpyxl`；parquet 需 `pyarrow`）；M1/M2 真值源需 PostToolUse hook（`ai_honest_record.js`，已附）
 
@@ -79,6 +96,7 @@ python verify_intent.py  --instruction instr.txt --response resp.txt
 ```
 SKILL.md                  完整协议
 docs/                     各机制设计规格与可行性裁决
+                          └ research_honest_strip_2026-12-08.md  诚实条 3A/3B 研究更新
 verify_tasks.py           M4 任务标签闸
 verify_anchors.py         M5 归属锚点闸
 verify_claims.py          M1/M2 承诺↔执行记录对账
