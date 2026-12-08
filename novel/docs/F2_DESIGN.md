@@ -99,5 +99,5 @@ F1（设定执行闸）核的是**正文是否遵守设定**——禁词、必�
 
 ## 9. 参考
 
-- "M1/M2 · claim↔执行记录 结构化桥接设计." *AI很诚实*, 14 Nov. 2026, `<SKILL_DIR>/docs/m1_m2_design.md`.
-- "F1 设定执行闸 · 小说版设计规格." *AI很诚实*, 30 Nov. 2026, `<SKILL_DIR>/novel/docs/F1_DESIGN.md`.
+- "M1/M2 · claim↔执行记录 结构化桥接设计." *AI很诚实*, 14 Nov. 2026, `C:/Users/199720.PC2775/WorkBuddy/AI很诚实/docs/m1_m2_design.md`.
+- "F1 设定执行闸 · 小说版设计规格." *AI很诚实*, 30 Nov. 2026, `C:/Users/199720.PC2775/WorkBuddy/AI很诚实/novel/docs/F1_DESIGN.md`.
