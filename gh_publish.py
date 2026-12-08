@@ -31,7 +31,11 @@ BRANCH = "main"
 EXCLUDE_SUFFIX = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp",
                   ".xlsx", ".xlsm", ".xls", ".parquet", ".db", ".sqlite",
                   ".pdf", ".zip", ".pyc", ".pyo", ".log"}
-EXCLUDE_DIRS = {"trial", "__pycache__", ".git", "node_modules"}
+# 2026-12-08 补：.workbuddy 含本机 session id / 绝对路径 / 内部日志，绝不能进公开仓库；
+# 其余为历史 staging / 临时目录，同样不推。
+EXCLUDE_DIRS = {"trial", "__pycache__", ".git", "node_modules",
+                ".workbuddy", ".ai-honest", ".codebuddy-plugin",
+                "_github_staging", "codex_skill_staging", "evolution"}
 EXCLUDE_NAMES = {".DS_Store", ".gitignore", "Thumbs.db"}
 
 
@@ -59,9 +63,13 @@ def collect_files():
         if not p.is_file():
             continue
         rel = p.relative_to(SRC)
-        if rel.parts and rel.parts[0] in EXCLUDE_DIRS:
+        # 任一层级命中排除目录都跳过（不限顶层）
+        if any(part in EXCLUDE_DIRS for part in rel.parts[:-1]):
             continue
         if p.name in EXCLUDE_NAMES or p.name.startswith("."):
+            continue
+        # 调试备份不入公开仓库（含历史版本，易误导用户）
+        if ".bak-" in p.name:
             continue
         if p.suffix.lower() in EXCLUDE_SUFFIX:
             continue
